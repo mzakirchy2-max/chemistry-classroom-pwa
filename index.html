@@ -12,5 +12,16 @@
   <h1>Chemistry Classroom Manager</h1>
   <p>Welcome to your classroom management application.</p>
   <p id="status">PWA development started successfully.</p>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("PWA service worker registered"))
+      .catch(error => console.error("Service worker error:", error));
+  });
+}
+</script>
+
 </body>
 </html>
