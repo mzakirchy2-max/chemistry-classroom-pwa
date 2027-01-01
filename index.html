@@ -6,23 +6,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#123b65">
   <title>Chemistry Classroom Manager</title>
-  <link rel="manifest" href="manifest.json">
+
+  <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
+
 <body>
   <h1>Chemistry Classroom Manager</h1>
   <p>Welcome to your classroom management application.</p>
-  <p id="status">PWA development started successfully.</p>
 
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then(() => console.log("PWA service worker registered"))
-      .catch(error => console.error("Service worker error:", error));
-  });
-}
-</script>
+  <h2>Teacher Login</h2>
+  <div id="googleButton"></div>
+  <p id="status">Please sign in with your authorised Google account.</p>
 
+  <script>
+    const GOOGLE_CLIENT_ID = "PASTE_YOUR_ACTUAL_CLIENT_ID_HERE";
+    const API_URL = "http://localhost:8080";
+
+    function showStatus(message) {
+      document.getElementById("status").textContent = message;
+    }
+
+    function handleGoogleSignIn(response) {
+      showStatus("Verifying your Google account...");
+
+      fetch(API_URL + "/auth/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          credential: response.credential
+        })
+      })
+      .then(async result => {
+        const data = await result.json();
+
+        if (!result.ok) {
+          throw new Error(data.error || "Authentication failed.");
+        }
+
+        return data;
+      })
+      .then(data => {
+        showStatus(
+          "Login successful. Welcome, " + data.teacher +
+          " (" + data.email + ")"
+        );
+      })
+      .catch(error => {
+        console.error(error);
+        showStatus("Login failed: " + error.message);
+      });
+    }
+
+    window.onload = function () {
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleSignIn
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById("googleButton"),
+        {
+          theme: "outline",
+          size: "large",
+          text: "signin_with"
+        }
+      );
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+          .then(() => console.log("PWA service worker registered"))
+          .catch(error => console.error("Service worker error:", error));
+      });
+    }
+  </script>
 </body>
 </html>
