@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,85 +5,129 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#123b65">
   <title>Chemistry Classroom Manager</title>
-
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-
 <body>
   <h1>Chemistry Classroom Manager</h1>
   <p>Welcome to your classroom management application.</p>
 
   <h2>Teacher Login</h2>
   <div id="googleButton"></div>
-  <p id="status">Please sign in with your authorised Google account.</p>
+  <button id="logoutButton" type="button" hidden>Sign out</button>
+  <p id="status" role="status" aria-live="polite">Please sign in with your authorised Google account.</p>
 
   <script>
     const GOOGLE_CLIENT_ID = "108127350071-ecmtjkoj7dle8m0f4t6ufhlrhn0knjre.apps.googleusercontent.com";
     const API_URL = "https://chemistry-crm-api.onrender.com";
+    const SESSION_KEY = "ccm_teacher_session";
+
+    const statusElement = document.getElementById("status");
+    const googleButton = document.getElementById("googleButton");
+    const logoutButton = document.getElementById("logoutButton");
 
     function showStatus(message) {
-      document.getElementById("status").textContent = message;
+      statusElement.textContent = message;
     }
 
-    function handleGoogleSignIn(response) {
+    function setSignedIn(teacher, email) {
+      googleButton.hidden = true;
+      logoutButton.hidden = false;
+      showStatus("Login successful. Welcome, " + teacher + " (" + email + ")");
+    }
+
+    function clearSession(message) {
+      sessionStorage.removeItem(SESSION_KEY);
+      googleButton.hidden = false;
+      logoutButton.hidden = true;
+      showStatus(message || "Please sign in with your authorised Google account.");
+    }
+
+    async function handleGoogleSignIn(response) {
       showStatus("Verifying your Google account...");
-
-      fetch(API_URL + "/auth/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          credential: response.credential
-        })
-      })
-      .then(async result => {
+      try {
+        const result = await fetch(API_URL + "/auth/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential: response.credential })
+        });
         const data = await result.json();
+        if (!result.ok) throw new Error(data.error || "Authentication failed.");
+        if (!data.sessionToken) throw new Error("The server did not return a teacher session.");
 
-        if (!result.ok) {
-          throw new Error(data.error || "Authentication failed.");
-        }
-
-        return data;
-      })
-      .then(data => {
-        showStatus(
-          "Login successful. Welcome, " + data.teacher +
-          " (" + data.email + ")"
-        );
-      })
-      .catch(error => {
-        console.error(error);
-        showStatus("Login failed: " + error.message);
-      });
+        // Store the bearer token for this browser tab only.
+        sessionStorage.setItem(SESSION_KEY, data.sessionToken);
+        setSignedIn(data.teacher, data.email);
+      } catch (error) {
+        console.error("Teacher sign-in failed.");
+        clearSession("Login failed: " + error.message);
+      }
     }
 
-    window.onload = function () {
+    async function restoreSession() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+      if (!token) return;
+
+      showStatus("Checking your teacher session...");
+      try {
+        const result = await fetch(API_URL + "/auth/session", {
+          headers: { "Authorization": "Bearer " + token }
+        });
+        const data = await result.json();
+        if (!result.ok || !data.authenticated) {
+          clearSession("Your session has expired. Please sign in again.");
+          return;
+        }
+        setSignedIn(data.teacher, data.email);
+      } catch (error) {
+        showStatus("Could not verify your session. Check your internet connection and try again.");
+      }
+    }
+
+    async function logout() {
+      const token = sessionStorage.getItem(SESSION_KEY);
+      if (!token) {
+        clearSession();
+        return;
+      }
+
+      logoutButton.disabled = true;
+      try {
+        const result = await fetch(API_URL + "/auth/logout", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token }
+        });
+        const data = await result.json().catch(() => ({}));
+        if (!result.ok) throw new Error(data.error || "Sign out failed.");
+        clearSession("You have signed out successfully.");
+      } catch (error) {
+        showStatus("Sign out could not be confirmed. Please try again.");
+      } finally {
+        logoutButton.disabled = false;
+      }
+    }
+
+    logoutButton.addEventListener("click", logout);
+
+    window.addEventListener("load", () => {
       google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: handleGoogleSignIn
       });
+      google.accounts.id.renderButton(googleButton, {
+        theme: "outline",
+        size: "large",
+        text: "signin_with"
+      });
+      restoreSession();
 
-      google.accounts.id.renderButton(
-        document.getElementById("googleButton"),
-        {
-          theme: "outline",
-          size: "large",
-          text: "signin_with"
-        }
-      );
-    };
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
+      if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./service-worker.js")
           .then(() => console.log("PWA service worker registered"))
-          .catch(error => console.error("Service worker error:", error));
-      });
-    }
+          .catch(() => console.error("PWA service worker registration failed."));
+      }
+    });
   </script>
 </body>
 </html>
