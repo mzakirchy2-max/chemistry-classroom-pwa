@@ -8,44 +8,249 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #123b65;
+      --navy-dark: #0b2948;
+      --blue-soft: #eaf2fa;
+      --ink: #172638;
+      --muted: #637386;
+      --line: #dce4ed;
+      --surface: #ffffff;
+      --page: #f4f7fb;
+      --green: #147d55;
+      --danger: #b42318;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); }
+    button, input { font: inherit; }
+    .topbar {
+      background: var(--navy);
+      color: white;
+      padding: 16px clamp(16px, 4vw, 42px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: #fff; color: var(--navy); display: grid; place-items: center;
+      font-size: 23px; font-weight: 800;
+    }
+    .brand h1 { margin: 0; font-size: clamp(18px, 3vw, 23px); letter-spacing: -.3px; }
+    .brand small { display: block; margin-top: 2px; color: #d6e5f4; font-size: 12px; }
+    .teacher-area { display: flex; align-items: center; gap: 12px; }
+    #teacherIdentity { color: #e7f0f8; font-size: 13px; text-align: right; }
+    .button {
+      border: 0; border-radius: 9px; padding: 10px 15px; cursor: pointer;
+      font-weight: 650; transition: background .15s ease, transform .15s ease;
+    }
+    .button:disabled { opacity: .6; cursor: wait; }
+    .button-primary { background: var(--navy); color: white; }
+    .button-primary:hover { background: var(--navy-dark); }
+    .button-light { background: white; color: var(--navy); }
+    .button-outline { background: white; border: 1px solid var(--line); color: var(--ink); }
+    .button-danger { background: #fff; color: #8c2c25; border: 1px solid #e9c9c6; }
+    main { width: min(1100px, calc(100% - 32px)); margin: 28px auto 56px; }
+    .login-card, .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      box-shadow: 0 5px 20px rgba(26, 52, 78, .045);
+    }
+    .login-card { max-width: 520px; margin: 54px auto; padding: 30px; text-align: center; }
+    .login-card h2 { margin: 0 0 8px; color: var(--navy); }
+    .login-card p { color: var(--muted); line-height: 1.5; }
+    #googleButton { display: flex; justify-content: center; margin: 24px 0 12px; }
+    .status { min-height: 22px; color: var(--muted); font-size: 14px; }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
+    .page-heading h2 { margin: 0; font-size: 27px; color: var(--navy-dark); }
+    .page-heading p { margin: 6px 0 0; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .stat-card { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 19px; }
+    .stat-label { color: var(--muted); font-size: 13px; font-weight: 650; }
+    .stat-value { color: var(--navy); font-size: 32px; font-weight: 750; margin-top: 8px; }
+    .stat-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .8fr); gap: 18px; align-items: start; }
+    .panel { padding: 22px; }
+    .panel h3 { margin: 0; color: var(--navy-dark); font-size: 19px; }
+    .panel-subtitle { margin: 6px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .class-list { display: grid; gap: 10px; }
+    .class-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border: 1px solid var(--line); border-radius: 11px; padding: 14px;
+      background: #fff;
+    }
+    .class-name { font-weight: 700; color: var(--ink); }
+    .class-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .class-chip { background: var(--blue-soft); color: var(--navy); padding: 6px 9px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+    .empty-state { border: 1px dashed #bdcbd9; border-radius: 11px; padding: 24px 14px; text-align: center; color: var(--muted); font-size: 14px; }
+    .form-label { display: block; margin: 15px 0 7px; color: #34465a; font-size: 13px; font-weight: 650; }
+    .text-input {
+      width: 100%; border: 1px solid #cbd6e2; border-radius: 9px; padding: 12px;
+      background: white; color: var(--ink); outline: none;
+    }
+    .text-input:focus { border-color: #4277a8; box-shadow: 0 0 0 3px rgba(66,119,168,.12); }
+    .form-help { color: var(--muted); font-size: 12px; margin: 7px 0 15px; }
+    .form-error { min-height: 19px; color: var(--danger); font-size: 13px; margin: 10px 0; }
+    .notice { background: #f0f5fa; border: 1px solid #d9e5f0; color: #425a72; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45; margin-top: 18px; }
+    .hidden { display: none !important; }
+    footer { text-align: center; color: #8090a0; font-size: 12px; padding: 0 16px 24px; }
+    @media (max-width: 720px) {
+      .topbar { align-items: flex-start; }
+      .teacher-area { flex-direction: column; align-items: flex-end; gap: 7px; }
+      #teacherIdentity { max-width: 150px; overflow-wrap: anywhere; }
+      .stats { grid-template-columns: 1fr; gap: 10px; }
+      .stat-card { padding: 15px; }
+      .stat-value { font-size: 27px; }
+      .content-grid { grid-template-columns: 1fr; }
+      main { margin-top: 20px; }
+      .panel { padding: 18px; }
+      .page-heading h2 { font-size: 23px; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Chemistry Classroom Manager</h1>
-  <p>Welcome to your classroom management application.</p>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚗</div>
+      <div>
+        <h1>Chemistry Classroom Manager</h1>
+        <small>Teacher workspace</small>
+      </div>
+    </div>
+    <div id="teacherArea" class="teacher-area hidden">
+      <div id="teacherIdentity"></div>
+      <button id="logoutButton" class="button button-light" type="button">Sign out</button>
+    </div>
+  </header>
 
-  <h2>Teacher Login</h2>
-  <div id="googleButton"></div>
-  <button id="logoutButton" type="button" hidden>Sign out</button>
-  <p id="status" role="status" aria-live="polite">Please sign in with your authorised Google account.</p>
+  <main>
+    <section id="loginView" class="login-card">
+      <h2>Teacher Login</h2>
+      <p>Sign in with your authorised Google account to open your classroom workspace.</p>
+      <div id="googleButton"></div>
+      <p id="loginStatus" class="status" role="status" aria-live="polite">Please sign in to continue.</p>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="page-heading">
+        <div>
+          <h2>Dashboard</h2>
+          <p>Your classroom overview at a glance.</p>
+        </div>
+        <button id="refreshButton" class="button button-outline" type="button">Refresh data</button>
+      </div>
+
+      <div class="stats" aria-live="polite">
+        <article class="stat-card">
+          <div class="stat-label">Total classes</div>
+          <div id="totalClasses" class="stat-value">—</div>
+          <div class="stat-note">Classes in your database</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Active students</div>
+          <div id="activeStudents" class="stat-value">—</div>
+          <div class="stat-note">Students with active enrolments</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Assessments</div>
+          <div id="totalAssessments" class="stat-value">—</div>
+          <div class="stat-note">Tests and assessments recorded</div>
+        </article>
+      </div>
+
+      <div class="content-grid">
+        <section class="panel">
+          <h3>My Classes</h3>
+          <p class="panel-subtitle">View the classes currently registered in your classroom manager.</p>
+          <div id="classList" class="class-list">
+            <div class="empty-state">Loading class records…</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Add a Class</h3>
+          <p class="panel-subtitle">Create a class such as Class 11 or Class 12. You can add sections later.</p>
+          <form id="classForm">
+            <label class="form-label" for="className">Class name</label>
+            <input id="className" class="text-input" name="className" type="text" maxlength="40" placeholder="Example: Class 11" required>
+            <p class="form-help">Maximum 40 characters. Class names must be unique.</p>
+            <p id="classFormError" class="form-error" role="alert"></p>
+            <button id="addClassButton" class="button button-primary" type="submit">Save class</button>
+          </form>
+          <div class="notice">Class records are currently saved to the online database. Offline editing and automatic synchronisation will be added in a later stage.</div>
+        </section>
+      </div>
+      <p id="appStatus" class="status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer>Chemistry Classroom Manager · Secure teacher workspace</footer>
 
   <script>
     const GOOGLE_CLIENT_ID = "108127350071-ecmtjkoj7dle8m0f4t6ufhlrhn0knjre.apps.googleusercontent.com";
     const API_URL = "https://chemistry-crm-api.onrender.com";
     const SESSION_KEY = "ccm_teacher_session";
 
-    const statusElement = document.getElementById("status");
+    const loginView = document.getElementById("loginView");
+    const appView = document.getElementById("appView");
     const googleButton = document.getElementById("googleButton");
+    const loginStatus = document.getElementById("loginStatus");
+    const teacherArea = document.getElementById("teacherArea");
+    const teacherIdentity = document.getElementById("teacherIdentity");
     const logoutButton = document.getElementById("logoutButton");
+    const appStatus = document.getElementById("appStatus");
+    const classForm = document.getElementById("classForm");
+    const classNameInput = document.getElementById("className");
+    const classFormError = document.getElementById("classFormError");
+    const addClassButton = document.getElementById("addClassButton");
 
-    function showStatus(message) {
-      statusElement.textContent = message;
+    function showLogin(message) {
+      loginView.classList.remove("hidden");
+      appView.classList.add("hidden");
+      teacherArea.classList.add("hidden");
+      googleButton.classList.remove("hidden");
+      loginStatus.textContent = message || "Please sign in to continue.";
     }
 
-    function setSignedIn(teacher, email) {
-      googleButton.hidden = true;
-      logoutButton.hidden = false;
-      showStatus("Login successful. Welcome, " + teacher + " (" + email + ")");
+    function showApp(teacher, email) {
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      teacherArea.classList.remove("hidden");
+      teacherIdentity.textContent = teacher + " · " + email;
+      loadDashboard();
     }
 
     function clearSession(message) {
       sessionStorage.removeItem(SESSION_KEY);
-      googleButton.hidden = false;
-      logoutButton.hidden = true;
-      showStatus(message || "Please sign in with your authorised Google account.");
+      showLogin(message || "Please sign in to continue.");
+    }
+
+    function getToken() {
+      return sessionStorage.getItem(SESSION_KEY);
+    }
+
+    async function apiRequest(path, options = {}) {
+      const token = getToken();
+      if (!token) throw new Error("Your teacher session has ended. Please sign in again.");
+      const headers = Object.assign({}, options.headers || {}, {
+        "Authorization": "Bearer " + token
+      });
+      if (options.body) headers["Content-Type"] = "application/json";
+      const response = await fetch(API_URL + path, Object.assign({}, options, { headers }));
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        clearSession("Your session has expired. Please sign in again.");
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+      if (!response.ok) throw new Error(data.error || "The request could not be completed.");
+      return data;
     }
 
     async function handleGoogleSignIn(response) {
-      showStatus("Verifying your Google account...");
+      loginStatus.textContent = "Verifying your Google account…";
       try {
         const result = await fetch(API_URL + "/auth/verify", {
           method: "POST",
@@ -55,21 +260,18 @@
         const data = await result.json();
         if (!result.ok) throw new Error(data.error || "Authentication failed.");
         if (!data.sessionToken) throw new Error("The server did not return a teacher session.");
-
-        // Store the bearer token for this browser tab only.
         sessionStorage.setItem(SESSION_KEY, data.sessionToken);
-        setSignedIn(data.teacher, data.email);
+        showApp(data.teacher, data.email);
       } catch (error) {
         console.error("Teacher sign-in failed.");
-        clearSession("Login failed: " + error.message);
+        showLogin("Login failed: " + error.message);
       }
     }
 
     async function restoreSession() {
-      const token = sessionStorage.getItem(SESSION_KEY);
+      const token = getToken();
       if (!token) return;
-
-      showStatus("Checking your teacher session...");
+      loginStatus.textContent = "Checking your teacher session…";
       try {
         const result = await fetch(API_URL + "/auth/session", {
           headers: { "Authorization": "Bearer " + token }
@@ -79,36 +281,109 @@
           clearSession("Your session has expired. Please sign in again.");
           return;
         }
-        setSignedIn(data.teacher, data.email);
+        showApp(data.teacher, data.email);
       } catch (error) {
-        showStatus("Could not verify your session. Check your internet connection and try again.");
+        loginStatus.textContent = "Could not verify your session. Check your internet connection and refresh.";
       }
     }
 
-    async function logout() {
-      const token = sessionStorage.getItem(SESSION_KEY);
-      if (!token) {
-        clearSession();
+    function renderClasses(classes) {
+      const list = document.getElementById("classList");
+      list.replaceChildren();
+      if (!classes.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No classes have been added yet. Use the Add a Class panel to create your first class.";
+        list.appendChild(empty);
         return;
       }
+      classes.forEach(item => {
+        const row = document.createElement("article");
+        row.className = "class-item";
+        const details = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "class-name";
+        name.textContent = item.name;
+        const meta = document.createElement("div");
+        meta.className = "class-meta";
+        meta.textContent = "Class record";
+        details.append(name, meta);
+        const count = document.createElement("span");
+        count.className = "class-chip";
+        count.textContent = Number(item.active_students || 0) + " active students";
+        row.append(details, count);
+        list.appendChild(row);
+      });
+    }
 
+    async function loadDashboard() {
+      appStatus.textContent = "Loading classroom data…";
+      document.getElementById("refreshButton").disabled = true;
+      try {
+        const [summary, classData] = await Promise.all([
+          apiRequest("/api/dashboard"),
+          apiRequest("/api/classes")
+        ]);
+        document.getElementById("totalClasses").textContent = summary.total_classes ?? 0;
+        document.getElementById("activeStudents").textContent = summary.active_students ?? 0;
+        document.getElementById("totalAssessments").textContent = summary.total_assessments ?? 0;
+        renderClasses(classData.classes || []);
+        appStatus.textContent = "Classroom data updated successfully.";
+      } catch (error) {
+        appStatus.textContent = error.message;
+        document.getElementById("classList").innerHTML = '<div class="empty-state">Could not load class records. Check your connection and refresh.</div>';
+      } finally {
+        document.getElementById("refreshButton").disabled = false;
+      }
+    }
+
+    classForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      classFormError.textContent = "";
+      const name = classNameInput.value.trim();
+      if (!name) {
+        classFormError.textContent = "Please enter a class name.";
+        return;
+      }
+      addClassButton.disabled = true;
+      addClassButton.textContent = "Saving…";
+      try {
+        await apiRequest("/api/classes", {
+          method: "POST",
+          body: JSON.stringify({ name })
+        });
+        classForm.reset();
+        appStatus.textContent = name + " was added successfully.";
+        await loadDashboard();
+      } catch (error) {
+        classFormError.textContent = error.message;
+      } finally {
+        addClassButton.disabled = false;
+        addClassButton.textContent = "Save class";
+      }
+    });
+
+    async function logout() {
+      const token = getToken();
       logoutButton.disabled = true;
       try {
-        const result = await fetch(API_URL + "/auth/logout", {
-          method: "POST",
-          headers: { "Authorization": "Bearer " + token }
-        });
-        const data = await result.json().catch(() => ({}));
-        if (!result.ok) throw new Error(data.error || "Sign out failed.");
+        if (token) {
+          const response = await fetch(API_URL + "/auth/logout", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token }
+          });
+          if (!response.ok) throw new Error("Sign out could not be confirmed.");
+        }
         clearSession("You have signed out successfully.");
       } catch (error) {
-        showStatus("Sign out could not be confirmed. Please try again.");
+        appStatus.textContent = "Sign out could not be confirmed. Please try again.";
       } finally {
         logoutButton.disabled = false;
       }
     }
 
     logoutButton.addEventListener("click", logout);
+    document.getElementById("refreshButton").addEventListener("click", loadDashboard);
 
     window.addEventListener("load", () => {
       google.accounts.id.initialize({
@@ -121,10 +396,8 @@
         text: "signin_with"
       });
       restoreSession();
-
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./service-worker.js")
-          .then(() => console.log("PWA service worker registered"))
           .catch(() => console.error("PWA service worker registration failed."));
       }
     });

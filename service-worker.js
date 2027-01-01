@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "chemistry-crm-v1";
+const CACHE_NAME = "chemistry-crm-v2";
 
 const APP_FILES = [
   "./",
